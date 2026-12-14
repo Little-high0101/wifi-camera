@@ -1,0 +1,31 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── 构建产物 ──
+pc/build_pyinstaller/
+pc/dist/
+android/build/
+*.idsig
+
+# ── 分发二进制：通过 GitHub Releases 发布，不提交进仓库 ──
+release/WiFiCamera.exe
+release/*.apk
+
+# ── 签名材料：绝不提交 ──
+android/keystore/
+*.jks
+*.keystore
+
+# ── 本地/私人文件 ──
+*.log
+docs/tablet-live-capture.png
+
+# ── 系统 / 编辑器 ──
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+android/local.properties

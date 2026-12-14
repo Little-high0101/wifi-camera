@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi 摄像头 — 把闲置平板变成电脑摄像头</title>
+<style>
+  :root {
+    --bg: #080d18; --bg2: #0d1526; --card: #111b30; --line: #1e2a44;
+    --fg: #e8eef8; --muted: #94a3b8; --dim: #64748b;
+    --accent: #60a5fa; --accent2: #3b82f6; --ok: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "HarmonyOS Sans", -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.7; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero */
+  header { padding: 76px 0 56px; text-align: center;
+           background: radial-gradient(700px 340px at 50% -40px, #16305a55, transparent 70%); }
+  .logo { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .logo svg { display: block; }
+  .logo span { font-size: 15px; color: var(--muted); letter-spacing: .14em; }
+  h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; letter-spacing: -.02em; line-height: 1.18; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { margin: 18px auto 0; max-width: 640px; color: var(--muted); font-size: 17px; }
+  .cta { margin-top: 34px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; border-radius: 12px;
+         font-size: 15px; font-weight: 600; transition: transform .12s, background .15s; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent2); color: #fff; }
+  .btn-primary:hover { background: #2f6fe0; text-decoration: none; }
+  .btn-ghost { background: #16203a; color: var(--fg); border: 1px solid var(--line); }
+  .btn-ghost:hover { background: #1c2947; text-decoration: none; }
+  .req { margin-top: 16px; font-size: 13px; color: var(--dim); }
+  .shot { margin: 38px auto 0; max-width: 680px; }
+  .shot img { width: 100%; height: auto; display: block; border-radius: 16px;
+              border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+
+  /* Sections */
+  section { padding: 42px 0; }
+  .sec-title { font-size: 13px; letter-spacing: .18em; color: var(--accent); font-weight: 700;
+               text-transform: uppercase; margin-bottom: 10px; }
+  h2 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 14px; }
+  .sub { color: var(--muted); max-width: 640px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px; }
+  .step .num { width: 30px; height: 30px; border-radius: 9px; background: #1d3a6e; color: var(--accent);
+               display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
+               font-size: 14px; margin-bottom: 12px; }
+  .step h3 { font-size: 16px; margin-bottom: 6px; }
+  .step p { font-size: 14px; color: var(--muted); }
+  .step code { background: #0a1020; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px;
+               font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--accent); }
+
+  .flow { margin-top: 26px; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px;
+          padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          flex-wrap: wrap; font-size: 14px; }
+  .flow .node { display: flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 600; }
+  .flow .node small { display: block; font-weight: 400; color: var(--dim); font-size: 12px; }
+  .flow .arrow { color: var(--accent); font-size: 18px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+  .feat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .feat .ico { font-size: 20px; margin-bottom: 8px; }
+  .feat h3 { font-size: 15px; margin-bottom: 4px; }
+  .feat p { font-size: 13.5px; color: var(--muted); }
+
+  .apps { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .app { background: #101a2e; border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px;
+         font-size: 13.5px; color: var(--muted); }
+  .app b { color: var(--fg); font-weight: 600; }
+
+  .dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 26px; }
+  .dl-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .dl-card h3 { font-size: 17px; margin-bottom: 4px; }
+  .dl-card .meta { font-size: 12.5px; color: var(--dim); margin-bottom: 14px; }
+  .dl-card a.btn { width: 100%; justify-content: center; }
+
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+            padding: 14px 18px; margin-top: 10px; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14.5px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; float: right; color: var(--accent); font-size: 18px; line-height: 1; }
+  details[open] summary::after { content: "−"; }
+  details p, details ul { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  details ul { padding-left: 20px; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0 44px;
+           color: var(--dim); font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    .steps, .grid, .dl { grid-template-columns: 1fr; }
+    header { padding: 52px 0 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo">
+      <svg width="30" height="30" viewBox="0 0 108 108" aria-hidden="true">
+        <rect width="108" height="108" rx="26" fill="#0f172a"/>
+        <rect x="22" y="38" width="64" height="42" rx="10" fill="#3b82f6"/>
+        <rect x="39" y="30" width="30" height="12" rx="5" fill="#3b82f6"/>
+        <circle cx="54" cy="59" r="13" fill="#0f172a"/>
+        <circle cx="54" cy="59" r="7" fill="#22c55e"/>
+      </svg>
+      <span>WiFi · CAMERA</span>
+    </div>
+    <h1>把闲置的平板<br>变成电脑的<em>高清摄像头</em></h1>
+    <p class="lead">
+      不用买摄像头，不用装驱动，不用登录账号。平板和电脑连同一个 Wi-Fi，
+      打开就能在腾讯会议、微信、钉钉里直接选用。画面全程只走局域网。
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/Little-high0101/wifi-camera/releases/latest/download/WiFiCamera.exe" download>⬇ 下载 Windows 版</a>
+      <a class="btn btn-ghost" href="https://github.com/Little-high0101/wifi-camera/releases/latest/download/WiFiCamera-Android-v1.0.0.apk" download>⬇ 下载 Android 版</a>
+    </div>
+    <div class="req">Windows 10/11 · Android 8.0+ / 鸿蒙 4.2 · 局域网 · 约 3 Mbps</div>
+    <div class="shot"><img src="pc-app.png" alt="WiFi 摄像头电脑端界面"></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-title">How it works</div>
+    <h2>三步开始</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>打开电脑端</h3>
+        <p>双击 <code>WiFiCamera.exe</code>，显示「等待连接」。首次运行请在防火墙提示中点<strong>允许</strong>。</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>平板点一下电脑名</h3>
+        <p>打开平板 App，自动搜索到电脑，点一下名字就开始推流。不用输 IP，不用扫码。</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>在会议软件里选摄像头</h3>
+        <p>腾讯会议 / 微信 / 钉钉 → 摄像头 → 选 <code>Unity Video Capture</code>，画面就来了。</p>
+      </div>
+    </div>
+
+    <div class="flow">
+      <div class="node">📱 平板摄像头<small>720p · 30fps · H.264 硬编</small></div>
+      <div class="arrow">→</div>
+      <div class="node">📶 Wi-Fi 局域网<small>约 3 Mbps · 不走云端</small></div>
+      <div class="arrow">→</div>
+      <div class="node">💻 电脑虚拟摄像头<small>Unity Video Capture</small></div>
+      <div class="arrow">→</div>
+      <div class="node">🎥 会议软件<small>腾讯会议 / 微信 / 钉钉</small></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-title">Why it's nice</div>
+    <h2>为日常使用而做</h2>
+    <div class="grid">
+      <div class="feat"><div class="ico">🔍</div><h3>自动发现</h3><p>打开 App 自动列出同一 Wi-Fi 下的电脑，点一下就连上。搜不到还可以手动输 IP。</p></div>
+      <div class="feat"><div class="ico">🪶</div><h3>免安装、免管理员</h3><p>电脑端只有一个 exe，不装 Python、不装驱动、不弹 UAC。虚拟摄像头注册在当前用户下。</p></div>
+      <div class="feat"><div class="ico">⚡</div><h3>低延迟</h3><p>硬件 H.264 编码 + UDP 直传，本地实测解码延迟 3–5ms，整链路通常 100ms 级别。</p></div>
+      <div class="feat"><div class="ico">🔒</div><h3>本地传输</h3><p>画面只在本机局域网内传输，不经过服务器、不保存、不上传。</p></div>
+      <div class="feat"><div class="ico">📦</div><h3>轻量</h3><p>Android 端仅约 49 KB，纯平台组件；电脑端常驻内存约 100 MB，可按需关闭预览。</p></div>
+      <div class="feat"><div class="ico">🧩</div><h3>兼容面广</h3><p>输出标准 DirectShow 虚拟摄像头，凡支持 <code>Unity Video Capture</code> 的软件都能用。</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-title">Compatibility</div>
+    <h2>支持的应用</h2>
+    <p class="sub">只要是能选摄像头的桌面软件，理论上都可以；以下为常见场景。</p>
+    <div class="apps">
+      <span class="app"><b>腾讯会议</b> ✅ 实测通过</span>
+      <span class="app"><b>微信</b> 视频通话</span>
+      <span class="app"><b>钉钉</b></span>
+      <span class="app"><b>飞书</b></span>
+      <span class="app"><b>OBS</b></span>
+      <span class="app"><b>浏览器 WebRTC</b></span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-title">Download</div>
+    <h2>下载</h2>
+    <div class="dl">
+      <div class="dl-card">
+        <h3>Windows 电脑端</h3>
+        <div class="meta">WiFiCamera.exe · 单文件 · 约 59 MB · 无需 Python</div>
+        <a class="btn btn-primary" href="https://github.com/Little-high0101/wifi-camera/releases/latest/download/WiFiCamera.exe" download>⬇ 下载 WiFiCamera.exe</a>
+      </div>
+      <div class="dl-card">
+        <h3>Android 平板端</h3>
+        <div class="meta">WiFiCamera-Android-v1.0.0.apk · 约 49 KB · Android 8.0+ / 鸿蒙 4.2</div>
+        <a class="btn btn-primary" href="https://github.com/Little-high0101/wifi-camera/releases/latest/download/WiFiCamera-Android-v1.0.0.apk" download>⬇ 下载 APK</a>
+      </div>
+    </div>
+    <p class="req">详细步骤见 <a href="README.md">使用说明</a> · 许可见 <a href="THIRD-PARTY-LICENSES.md">第三方许可</a></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-title">FAQ</div>
+    <h2>常见问题</h2>
+
+    <details open>
+      <summary>平板上搜不到电脑？</summary>
+      <ul>
+        <li>确认电脑端已启动，窗口显示「等待连接」</li>
+        <li>确认平板和电脑连的是<strong>同一个 Wi-Fi</strong></li>
+        <li>首次运行电脑端时，防火墙弹窗要点<strong>允许访问</strong>（<strong>专用与公用网络都勾选</strong>；若 Wi-Fi 被识别为「公用网络」，只勾专用仍会被拦）</li>
+        <li>校园网 / 公司网络可能有 AP 隔离：用平板开热点、电脑连热点即可</li>
+        <li>仍不行：平板点「手动输入 IP」，填电脑的 IPv4 地址</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>会议软件里没有 Unity Video Capture？</summary>
+      <ul>
+        <li><strong>完全退出会议软件再重开</strong>（它只在启动时扫描摄像头）</li>
+        <li>确认电脑端窗口处于「等待连接」或「正在接收」</li>
+        <li>设置 → 隐私和安全性 → 摄像头 → 允许桌面应用访问摄像头</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>画面黑屏 / 卡顿？</summary>
+      <ul>
+        <li>平板保持亮屏、App 在前台</li>
+        <li>优先连 5GHz / 6GHz Wi-Fi，2.4GHz 容易卡</li>
+        <li>连上后 1–2 秒黑屏是在等关键帧，属正常</li>
+        <li>电脑端取消勾选「显示预览」可降低 CPU 占用</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>为什么首次运行会被 SmartScreen 拦截？</summary>
+      <p>个人项目没有购买代码签名证书。提示「Windows 已保护你的电脑」时，点<strong>更多信息 → 仍要运行</strong>即可。</p>
+    </details>
+
+    <details>
+      <summary>能传声音吗？</summary>
+      <p>v1.0.0 只传画面；麦克风请继续使用电脑自带的。音频回传在后续版本计划中。</p>
+    </details>
+
+    <details>
+      <summary>怎么卸载？</summary>
+      <p>删除 exe 即可。如需移除虚拟摄像头注册，运行 <code>WiFiCamera.exe --unregister</code>。</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>WiFi 摄像头 v1.0.0 · 桌面画面仅在本机局域网传输 · <a href="https://github.com/Little-high0101/wifi-camera">GitHub</a></div>
+    <div>基于 <a href="https://github.com/schellingb/UnityCapture">Unity Capture</a>（MIT）· <a href="THIRD-PARTY-LICENSES.md">第三方许可</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

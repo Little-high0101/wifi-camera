@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>平板端连通性探测</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --fg:#e2e8f0; --muted:#94a3b8;
+          --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --accent:#3b82f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--fg);
+         font-family: -apple-system, "HarmonyOS Sans", "PingFang SC", sans-serif;
+         font-size:16px; line-height:1.7; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:20px; }
+  .card { background:var(--card); border-radius:14px; padding:18px; margin-bottom:14px;
+          box-shadow:0 2px 12px rgba(0,0,0,.3); }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  input { width:100%; padding:12px 14px; font-size:17px; border-radius:10px;
+          border:1px solid #334155; background:#0b1220; color:var(--fg);
+          font-family: ui-monospace, monospace; }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { width:100%; padding:15px; font-size:17px; font-weight:600;
+           border:none; border-radius:10px; background:var(--accent); color:#fff;
+           margin-top:14px; cursor:pointer; }
+  button:active { transform:scale(.98); }
+  button:disabled { background:#475569; color:#94a3b8; }
+  button.secondary { background:#334155; margin-top:10px; }
+  #log { font-family: ui-monospace, "Cascadia Mono", monospace; font-size:13px;
+         white-space:pre-wrap; word-break:break-all; max-height:46vh; overflow-y:auto;
+         background:#0b1220; border-radius:10px; padding:14px; margin-top:14px;
+         line-height:1.6; }
+  .ok   { color:var(--ok); }
+  .warn { color:var(--warn); }
+  .err  { color:var(--err); }
+  .muted{ color:var(--muted); }
+  .verdict { margin-top:14px; padding:14px; border-radius:10px; font-size:15px;
+             display:none; }
+  .verdict.show { display:block; }
+  .verdict.pass { background:#14532d33; border:1px solid #22c55e55; }
+  .verdict.fail { background:#7f1d1d33; border:1px solid #ef444455; }
+  .hint { font-size:13px; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+
+<h1>📡 平板端连通性探测</h1>
+<div class="sub">验证本平板能否把数据送到笔记本（Python 服务端）</div>
+
+<div class="card">
+  <label>笔记本 IP 地址</label>
+  <input id="ip" value="100.72.25.6" inputmode="decimal" autocomplete="off">
+  <div class="hint">默认填的是你笔记本的地址，如不对请修改</div>
+  <button id="run">开始探测</button>
+</div>
+
+<div id="log">等待开始…</div>
+<div id="verdict" class="verdict"></div>
+
+<script>
+const UDP_PORT = 47800;
+const TCP_PORT = 47801;
+const logEl = document.getElementById('log');
+const verdictEl = document.getElementById('verdict');
+const ipEl = document.getElementById('ip');
+const runBtn = document.getElementById('run');
+
+function log(msg, cls = '') {
+  const line = cls ? `<span class="${cls}">${msg}</span>` : msg;
+  logEl.innerHTML += line + '\n';
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function clearLog() { logEl.innerHTML = ''; verdictEl.className = 'verdict'; }
+
+// ── 1. 通过 WebRTC 获取本机局域网 IP（不需要额外权限）──
+async function getLocalIPs() {
+  const ips = new Set();
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    pc.createDataChannel('probe');
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await new Promise(resolve => {
+      const timer = setTimeout(resolve, 1500);
+      pc.onicecandidate = e => {
+        if (!e.candidate || !e.candidate.candidate) { clearTimeout(timer); resolve(); return; }
+        const m = e.candidate.candidate.match(/(\d+\.\d+\.\d+\.\d+)/);
+        if (m) ips.add(m[1]);
+      };
+    });
+    pc.close();
+  } catch (e) { /* 忽略 */ }
+  return [...ips];
+}
+
+// ── 2. TCP 端口探测（fetch 到指定端口）──
+async function probeTCP(ip) {
+  const url = `http://${ip}:${TCP_PORT}/`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  const t0 = performance.now();
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal, mode: 'no-cors' });
+    clearTimeout(timer);
+    const ms = Math.round(performance.now() - t0);
+    log(`TCP ${ip}:${TCP_PORT} 可达（${ms}ms，no-cors 无状态码）`, 'ok');
+    return true;
+  } catch (e) {
+    clearTimeout(timer);
+    const ms = Math.round(performance.now() - t0);
+    if (e.name === 'AbortError') {
+      log(`TCP ${ip}:${TCP_PORT} 超时（${ms}ms）——端口被防火墙拦截或服务未启动`, 'err');
+    } else {
+      // Chrome 对 no-cors 的失败和连接拒绝都报 TypeError，无法区分
+      log(`TCP ${ip}:${TCP_PORT} 连接失败（${ms}ms）——可能被拦截，也可能是浏览器限制`, 'warn');
+    }
+    return false;
+  }
+}
+
+// ── 3. UDP 发包（浏览器不能直接发 UDP，用 WebSocket 降级 + 图片打点）──
+// 浏览器沙箱无法原生发 UDP，这是硬限制。
+// 替代方案：用 http 请求打到笔记本的 TCP 端口，让服务端记录来源 IP。
+async function probeHTTP(ip) {
+  // 用一张会失败的图片请求，配合 fetch 更可靠
+  return probeTCP(ip);
+}
+
+runBtn.addEventListener('click', async () => {
+  const ip = ipEl.value.trim();
+  if (!ip) { alert('请输入笔记本 IP'); return; }
+  runBtn.disabled = true;
+  clearLog();
+  log(`目标笔记本：${ip}`);
+  log(`时间：${new Date().toLocaleTimeString()}`, 'muted');
+  log('');
+
+  // 本机地址
+  log('▸ 正在获取本机地址…', 'muted');
+  const myIPs = await getLocalIPs();
+  if (myIPs.length) {
+    log(`  本机 IP：${myIPs.join(', ')}`, 'ok');
+    const sameSubnet = myIPs.some(m => {
+      const a = m.split('.').map(Number), b = ip.split('.').map(Number);
+      if (a.length !== 4 || b.length !== 4) return false;
+      // /15 掩码：前 15 位相同
+      return ((a[0] << 24 | a[1] << 16) >>> 15) === ((b[0] << 24 | b[1] << 16) >>> 15);
+    });
+    log(sameSubnet ? '  → 与笔记本在同一网段（/15）' : '  → 与笔记本不在同一网段 ⚠', sameSubnet ? 'ok' : 'warn');
+  } else {
+    log('  未能获取（浏览器限制，可忽略）', 'warn');
+  }
+  log('');
+
+  // TCP 探测
+  log('▸ 探测 TCP 端口…', 'muted');
+  const tcpOk = await probeHTTP(ip);
+  log('');
+
+  // 结论
+  verdictEl.className = 'verdict show ' + (tcpOk ? 'pass' : 'fail');
+  if (tcpOk) {
+    verdictEl.innerHTML = `
+      <b>✅ 探测通过</b><br>
+      平板能访问到笔记本的服务端口。<br>
+      <span class="hint">请查看笔记本窗口是否打印了「TCP ← 连接来自 100.72.140.102」，
+      这证明双向可达，可以进行下一步开发。</span>`;
+  } else {
+    verdictEl.innerHTML = `
+      <b>⚠ 浏览器无法确认（不代表一定不通）</b><br>
+      浏览器出于安全限制，对非标准端口的探测结果不可靠。<br>
+      <b>最可靠的判断方式：</b>看笔记本的 Python 窗口有没有打印
+      <code>TCP ← 连接来自 100.72.140.102</code>。
+      <span class="hint">只要笔记本看到了这条记录，就说明完全连通，浏览器这边的报错可以忽略。</span>`;
+  }
+  runBtn.disabled = false;
+});
+
+// 自动开始
+window.addEventListener('load', () => setTimeout(() => runBtn.click(), 400));
+</script>
+</body>
+</html>
