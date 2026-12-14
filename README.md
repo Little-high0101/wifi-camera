@@ -32,7 +32,8 @@
 
 ## 二、直接使用（普通用户）
 
-下载与安装说明见 **[release/README.md](release/README.md)**，或打开落地页 `release/index.html`。
+下载与安装说明见 **[release/README.md](release/README.md)**，或打开项目主页
+**<https://little-high0101.github.io/wifi-camera/>**（本地 `index.html`）。
 安装包通过 **[GitHub Releases](https://github.com/Little-high0101/wifi-camera/releases/latest)** 分发：
 
 | 物料 | 获取方式 |
@@ -51,8 +52,9 @@
 
 ```
 wifi-bridge/
-├── release/                 面向用户的分发物（说明 / 落地页 / 许可；exe 与 apk 由构建生成，
-│                            通常随 GitHub Releases 发布，不提交进仓库）
+├── index.html               项目主页（GitHub Pages，部署自仓库根目录）
+├── pc-app.png               主页/README 截图
+├── release/                 面向用户的分发物（使用说明 / 第三方许可 / 截图；exe 与 apk 随 Releases 发布）
 ├── pc/                      Windows 端源码
 │   ├── wificam/             应用代码（入口/发现/接收/解码/虚拟摄像头/界面）
 │   ├── assets/unitycap/     Unity Capture 滤镜 DLL + MIT 许可（打包进 exe）

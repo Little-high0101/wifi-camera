@@ -193,7 +193,7 @@ WAITING ──收到视频──▶ RECEIVING ──3 秒无数据──▶ WAIT
 | PC 端 | `release/WiFiCamera.exe`（单文件，约 59 MB） |
 | Android 端 | `release/WiFiCamera-Android-v1.0.0.apk`（发布密钥签名，约 49 KB） |
 | 说明 | `release/README.md`（安装、首次使用、常见问题） |
-| 落地页 | `release/index.html`（可部署到 GitHub Pages 等） |
+| 落地页 | `index.html`（仓库根目录，GitHub Pages 发布） |
 
 **合规**：
 - UnityCapture 滤镜：MIT，随包附 `LICENSE-UnityCapture.txt`；
